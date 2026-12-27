@@ -110,9 +110,11 @@ test('health endpoint responds without opening a database connection', async () 
 test('household route logs a safe reason when access-token validation fails', async () => {
   const previousSecret = process.env.JWT_ACCESS_SECRET;
   const previousConnectionString = process.env.SQL_CONNECTION_STRING;
+  const previousDiagnostics = process.env.AUTH_DIAGNOSTICS;
   const secret = 'a-test-secret-that-is-long-enough-for-hmac';
   process.env.JWT_ACCESS_SECRET = secret;
   process.env.SQL_CONNECTION_STRING = 'not-used-before-auth-validation';
+  process.env.AUTH_DIAGNOSTICS = 'false';
 
   try {
     const functions = getRegisteredFunctions();
@@ -142,6 +144,34 @@ test('household route logs a safe reason when access-token validation fails', as
     } else {
       process.env.SQL_CONNECTION_STRING = previousConnectionString;
     }
+    if (previousDiagnostics === undefined) delete process.env.AUTH_DIAGNOSTICS;
+    else process.env.AUTH_DIAGNOSTICS = previousDiagnostics;
+  }
+});
+
+test('auth diagnostics are included only when explicitly enabled', () => {
+  const previousDiagnostics = process.env.AUTH_DIAGNOSTICS;
+  const { HttpError, errorResponse } = require('../src/core/http');
+  const context = { error: () => {} };
+  const error = new HttpError(
+    401,
+    'invalid_access_token',
+    'invalid_signature; header=authorization',
+  );
+
+  try {
+    process.env.AUTH_DIAGNOSTICS = 'false';
+    assert.deepEqual(errorResponse(error, context).jsonBody, {
+      error: 'invalid_access_token',
+    });
+    process.env.AUTH_DIAGNOSTICS = 'true';
+    assert.deepEqual(errorResponse(error, context).jsonBody, {
+      error: 'invalid_access_token',
+      diagnostic: 'invalid_signature; header=authorization',
+    });
+  } finally {
+    if (previousDiagnostics === undefined) delete process.env.AUTH_DIAGNOSTICS;
+    else process.env.AUTH_DIAGNOSTICS = previousDiagnostics;
   }
 });
 

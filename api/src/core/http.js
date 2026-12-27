@@ -6,10 +6,11 @@ const {
 } = require('./tokens');
 
 class HttpError extends Error {
-  constructor(status, code) {
+  constructor(status, code, diagnostic = null) {
     super(code);
     this.status = status;
     this.code = code;
+    this.diagnostic = diagnostic;
   }
 }
 
@@ -109,8 +110,9 @@ function getUserId(request, secret, context) {
   const customToken = request.headers.get('x-access-token');
   const authorization = request.headers.get('authorization');
   const reject = (reason, header) => {
-    context?.warn?.(`Access token rejected: ${reason}; header=${header}`);
-    throw new HttpError(401, 'invalid_access_token');
+    const diagnostic = `${reason}; header=${header}`;
+    context?.warn?.(`Access token rejected: ${diagnostic}`);
+    throw new HttpError(401, 'invalid_access_token', diagnostic);
   };
 
   if (customToken && authorization) {
@@ -147,7 +149,11 @@ async function readJson(request) {
 
 function errorResponse(error, context, corsHeaders = {}) {
   if (error instanceof HttpError) {
-    return jsonResponse(error.status, { error: error.code }, corsHeaders);
+    const body = { error: error.code };
+    if (process.env.AUTH_DIAGNOSTICS === 'true' && error.diagnostic) {
+      body.diagnostic = error.diagnostic;
+    }
+    return jsonResponse(error.status, body, corsHeaders);
   }
   context.error('Unhandled API error', error);
   return jsonResponse(500, { error: 'internal_error' }, corsHeaders);

@@ -61,6 +61,7 @@ Para finanzas se reutilizan exclusivamente las tablas BNK ya identificadas (`Bnk
    - `SQL_CONNECTION_STRING`: cadena de conexión de Azure SQL.
    - `JWT_ACCESS_SECRET`: secreto aleatorio de al menos 32 bytes.
    - `WEB_ORIGINS`: orígenes web adicionales permitidos separados por comas; el mismo origen no requiere esta lista.
+   - `AUTH_DIAGNOSTICS`: usa `true` temporalmente para incluir la causa técnica de errores de token en la respuesta; desactívalo después del diagnóstico.
 
 4. Si la base ya tiene aplicadas las migraciones `001`–`007`, ejecuta `008-sync-asset-locations-and-history.sql` antes de desplegar la API y usar la sincronización de patrimonio. En una base nueva, ejecuta `001`–`008` en orden.
 5. Ejecuta `npm test` desde `api`. La conexión real a SQL y el despliegue deben verificarse después de configurar las variables de entorno.
@@ -73,7 +74,7 @@ El workflow `.github/workflows/azure-static-web-apps-gentle-cliff-0b5f08a0f.yml`
 
 Para habilitarlo:
 
-1. Crea una **Azure Static Web App** y configura allí `SQL_CONNECTION_STRING`, `JWT_ACCESS_SECRET` y, si corresponde, `WEB_ORIGINS` como variables de aplicación.
+1. Crea una **Azure Static Web App** y configura allí `SQL_CONNECTION_STRING`, `JWT_ACCESS_SECRET` y, si corresponde, `WEB_ORIGINS` como variables de aplicación. Para diagnóstico temporal de autenticación, agrega `AUTH_DIAGNOSTICS=true`; vuelve a `false` o elimina la variable al terminar.
 2. El workflow usa el secreto `AZURE_STATIC_WEB_APPS_API_TOKEN_GENTLE_CLIFF_0B5F08A0F` (**Settings → Secrets and variables → Actions**). Debe contener el token de esa misma Static Web App.
 3. Publica cambios en `main`; GitHub ejecutará el despliegue automáticamente.
 
