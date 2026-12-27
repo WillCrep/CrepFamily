@@ -80,6 +80,6 @@ Para habilitarlo:
 
 ## Autenticación
 
-Los clientes móviles pueden continuar enviando `x-access-token`; el API conserva el contrato de par JSON para clientes sin origen web. Los clientes web reciben el refresh token en cookie y solo el access token en el cuerpo; no se debe persistir el access token en `localStorage`. Las rutas de renovación y cierre de sesión aceptan cookie o `refreshToken` JSON. En móvil, guarda tokens en el almacenamiento seguro del sistema operativo, no en preferencias de texto plano.
+Los clientes móviles pueden continuar enviando `x-access-token`; si también llega `Authorization` de un proxy, el API prioriza `x-access-token`. Cuando no llega ese encabezado, acepta `Authorization: Bearer`. El API conserva el contrato de par JSON para clientes sin origen web. Los clientes web reciben el refresh token en cookie y solo el access token en el cuerpo; no se debe persistir el access token en `localStorage`. Las rutas de renovación y cierre de sesión aceptan cookie o `refreshToken` JSON. En móvil, guarda tokens en el almacenamiento seguro del sistema operativo, no en preferencias de texto plano.
 
 La contraseña debe tener entre 12 y 128 caracteres, con un máximo de 128 bytes UTF-8. El cliente siempre debe tratar los errores HTTP como fallos; el API no incluye secretos ni detalles SQL en las respuestas.

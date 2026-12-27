@@ -74,27 +74,17 @@ test('cross-origin browser clients require an explicit origin allowlist', () => 
   }
 });
 
-test('protected request tokens accept x-access-token and reject conflicting headers', () => {
+test('x-access-token takes precedence over Authorization when both are present', () => {
   const secret = 'a-test-secret-that-is-long-enough-for-hmac';
   const token = createAccessToken('user-id', secret);
-  const customHeaderRequest = new Request('https://api.example/api/test', {
-    headers: { 'x-access-token': token },
-  });
-  assert.equal(getUserId(customHeaderRequest, secret), 'user-id');
-  const bearerRequest = new Request('https://api.example/api/test', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  assert.equal(getUserId(bearerRequest, secret), 'user-id');
-
-  const conflictingRequest = new Request('https://api.example/api/test', {
+  const request = new Request('https://api.example/api/test', {
     headers: {
       'x-access-token': token,
-      Authorization: `Bearer ${token}`,
+      Authorization: 'Bearer platform-injected-token',
     },
   });
-  assert.throws(() => getUserId(conflictingRequest, secret), {
-    code: 'invalid_access_token',
-  });
+
+  assert.equal(getUserId(request, secret), 'user-id');
 });
 
 test('invalid access tokens log a safe failure reason without token contents', () => {

@@ -115,13 +115,9 @@ function getUserId(request, secret, context) {
     throw new HttpError(401, 'invalid_access_token', diagnostic);
   };
 
-  if (customToken && authorization) {
-    reject('conflicting_token_headers', 'x-access-token+authorization');
-  }
-
   let token = customToken;
   let tokenHeader = customToken ? 'x-access-token' : 'none';
-  if (authorization) {
+  if (!customToken && authorization) {
     const match = /^Bearer\s+(.+)$/i.exec(authorization);
     if (!match) reject('invalid_authorization_scheme', 'authorization');
     token = match[1];
