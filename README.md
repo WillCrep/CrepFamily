@@ -69,15 +69,13 @@ No guardes cadenas de conexión ni secretos en el repositorio. En Azure, configu
 
 ## Despliegue en Azure
 
-El workflow `.github/workflows/deploy-azure-static-web-app.yml` ejecuta las pruebas de la API y despliega el sitio y las Azure Functions cuando se publica un cambio en `main`. También se puede iniciar manualmente desde la pestaña **Actions** de GitHub.
+El workflow `.github/workflows/azure-static-web-apps-gentle-cliff-0b5f08a0f.yml` despliega el sitio y las Azure Functions cuando se publica un cambio en `main`.
 
 Para habilitarlo:
 
 1. Crea una **Azure Static Web App** y configura allí `SQL_CONNECTION_STRING`, `JWT_ACCESS_SECRET` y, si corresponde, `WEB_ORIGINS` como variables de aplicación.
-2. Copia el token de despliegue de esa Static Web App en el secreto de GitHub `AZURE_STATIC_WEB_APPS_API_TOKEN` (**Settings → Secrets and variables → Actions**).
-3. Sube el workflow a GitHub y publica cambios en `main`. El despliegue solo empieza si `npm test` termina correctamente.
-
-El workflow presupone que la rama de producción se llama `main`; si la rama predeterminada es otra, actualiza el filtro `push.branches` del workflow.
+2. El workflow usa el secreto `AZURE_STATIC_WEB_APPS_API_TOKEN_GENTLE_CLIFF_0B5F08A0F` (**Settings → Secrets and variables → Actions**). Debe contener el token de esa misma Static Web App.
+3. Publica cambios en `main`; GitHub ejecutará el despliegue automáticamente.
 
 ## Autenticación
 
