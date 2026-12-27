@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#153a35">
+    <title>CrepFamily | API compartida</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="panel">
+      <header>
+        <p class="eyebrow">Plataforma multiaplicación</p>
+        <h1>CrepFamily</h1>
+        <p>Interfaz estática compartida y servicios API.</p>
+      </header>
+
+      <section class="service-status" aria-live="polite">
+        <span id="health-indicator" class="indicator" aria-hidden="true"></span>
+        <span id="health-status">Comprobando API…</span>
+      </section>
+
+      <section aria-labelledby="auth-title">
+        <h2 id="auth-title">Acceso de prueba</h2>
+        <p id="form-description" class="muted">Inicia sesión con tu cuenta.</p>
+        <form id="auth-form">
+          <label id="name-field" class="hidden">
+            Nombre completo
+            <input id="full-name" name="fullName" autocomplete="name" maxlength="120">
+          </label>
+          <label>
+            Correo electrónico
+            <input id="email" name="email" type="email" autocomplete="username" required maxlength="320">
+          </label>
+          <label>
+            Contraseña
+            <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128">
+          </label>
+          <label id="household-field" class="hidden">
+            Nombre del hogar (opcional)
+            <input id="household-name" name="householdName" maxlength="120">
+          </label>
+          <label id="invite-field" class="hidden">
+            Código de invitación (opcional)
+            <input id="invite-code" name="inviteCode" maxlength="80">
+          </label>
+          <button id="submit-button" type="submit">Iniciar sesión</button>
+        </form>
+        <button id="toggle-mode" class="link-button" type="button">Crear una cuenta</button>
+      </section>
+
+      <section class="session-actions" aria-label="Sesión">
+        <button id="refresh-session" class="secondary" type="button">Restaurar sesión</button>
+        <button id="logout" class="secondary" type="button">Cerrar sesión</button>
+      </section>
+
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>
