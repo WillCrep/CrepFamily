@@ -2,7 +2,7 @@
 
 const {
   REFRESH_TOKEN_TTL_MS,
-  verifyAccessToken,
+  inspectAccessToken,
 } = require('./tokens');
 
 class HttpError extends Error {
@@ -105,23 +105,32 @@ function clearRefreshCookie(request) {
   };
 }
 
-function getUserId(request, secret) {
+function getUserId(request, secret, context) {
   const customToken = request.headers.get('x-access-token');
   const authorization = request.headers.get('authorization');
-  if (customToken && authorization) {
+  const reject = (reason, header) => {
+    context?.warn?.(`Access token rejected: ${reason}; header=${header}`);
     throw new HttpError(401, 'invalid_access_token');
+  };
+
+  if (customToken && authorization) {
+    reject('conflicting_token_headers', 'x-access-token+authorization');
   }
 
   let token = customToken;
+  let tokenHeader = customToken ? 'x-access-token' : 'none';
   if (authorization) {
     const match = /^Bearer\s+(.+)$/i.exec(authorization);
-    if (!match) throw new HttpError(401, 'invalid_access_token');
+    if (!match) reject('invalid_authorization_scheme', 'authorization');
     token = match[1];
+    tokenHeader = 'authorization';
   }
 
-  const claims = verifyAccessToken(token, secret);
-  if (!claims) throw new HttpError(401, 'invalid_access_token');
-  return claims.sub;
+  if (!token) reject('missing_token', tokenHeader);
+
+  const result = inspectAccessToken(token, secret);
+  if (!result.claims) reject(result.reason, tokenHeader);
+  return result.claims.sub;
 }
 
 async function readJson(request) {

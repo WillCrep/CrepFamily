@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { registerFunctions } = require('../src/register');
+const { createAccessToken } = require('../src/core/tokens');
 
 function getRegisteredFunctions() {
   const functions = new Map();
@@ -104,5 +105,43 @@ test('health endpoint responds without opening a database connection', async () 
   });
   assert.equal(response.headers['X-Content-Type-Options'], 'nosniff');
   assert.equal(response.headers['Referrer-Policy'], 'no-referrer');
+});
+
+test('household route logs a safe reason when access-token validation fails', async () => {
+  const previousSecret = process.env.JWT_ACCESS_SECRET;
+  const previousConnectionString = process.env.SQL_CONNECTION_STRING;
+  const secret = 'a-test-secret-that-is-long-enough-for-hmac';
+  process.env.JWT_ACCESS_SECRET = secret;
+  process.env.SQL_CONNECTION_STRING = 'not-used-before-auth-validation';
+
+  try {
+    const functions = getRegisteredFunctions();
+    const token = createAccessToken('42', `${secret}-wrong`);
+    const warnings = [];
+    const response = await functions.get('householdList').handler(
+      new Request('https://api.example/api/v1/households', {
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      {
+        warn: (message) => warnings.push(message),
+        error: () => {},
+      },
+    );
+
+    assert.equal(response.status, 401);
+    assert.deepEqual(response.jsonBody, { error: 'invalid_access_token' });
+    assert.deepEqual(warnings, [
+      'Access token rejected: invalid_signature; header=authorization',
+    ]);
+    assert.equal(warnings.some((message) => message.includes(token)), false);
+  } finally {
+    if (previousSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
+    else process.env.JWT_ACCESS_SECRET = previousSecret;
+    if (previousConnectionString === undefined) {
+      delete process.env.SQL_CONNECTION_STRING;
+    } else {
+      process.env.SQL_CONNECTION_STRING = previousConnectionString;
+    }
+  }
 });
 

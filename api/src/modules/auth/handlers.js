@@ -126,9 +126,9 @@ function registerAuthFunctions(app) {
     'householdList',
     [['', 'v1/households'], ['Legacy', 'bnk/households']],
     ['GET', 'OPTIONS'],
-    async (request) => {
+    async (request, context) => {
       const { jwtSecret } = getConfig();
-      const userId = getUserId(request, jwtSecret);
+      const userId = getUserId(request, jwtSecret, context);
       const households = await auth.listHouseholds(userId);
       return jsonResponse(200, { households }, getCorsHeaders(request));
     },

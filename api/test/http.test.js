@@ -97,3 +97,22 @@ test('protected request tokens accept x-access-token and reject conflicting head
   });
 });
 
+test('invalid access tokens log a safe failure reason without token contents', () => {
+  const secret = 'a-test-secret-that-is-long-enough-for-hmac';
+  const wrongSecret = `${secret}-wrong`;
+  const token = createAccessToken('42', wrongSecret);
+  const request = new Request('https://api.example/api/v1/households', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const warnings = [];
+
+  assert.throws(
+    () => getUserId(request, secret, { warn: (message) => warnings.push(message) }),
+    { code: 'invalid_access_token' },
+  );
+  assert.deepEqual(warnings, [
+    'Access token rejected: invalid_signature; header=authorization',
+  ]);
+  assert.equal(warnings.some((message) => message.includes(token)), false);
+});
+

@@ -33,38 +33,54 @@ function createAccessToken(userId, secret, now = Date.now()) {
   return `${unsignedToken}.${signature}`;
 }
 
-function verifyAccessToken(token, secret, now = Date.now()) {
-  if (typeof token !== 'string' || token.length > 4096) return null;
+function inspectAccessToken(token, secret, now = Date.now()) {
+  if (typeof token !== 'string' || token.length > 4096) {
+    return { claims: null, reason: 'invalid_format' };
+  }
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3) {
+    return { claims: null, reason: 'invalid_format' };
+  }
 
   try {
     const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
     const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
-    if (header.alg !== 'HS256' || header.typ !== 'JWT') return null;
+    if (header.alg !== 'HS256' || header.typ !== 'JWT') {
+      return { claims: null, reason: 'invalid_header' };
+    }
 
     const expected = createHmac('sha256', secret)
       .update(`${parts[0]}.${parts[1]}`)
       .digest();
     const actual = Buffer.from(parts[2], 'base64url');
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-      return null;
+      return { claims: null, reason: 'invalid_signature' };
     }
 
     const nowSeconds = Math.floor(now / 1000);
-    if (
-      typeof claims.sub !== 'string' ||
-      claims.iss !== ISSUER ||
-      claims.aud !== AUDIENCE ||
-      !Number.isInteger(claims.exp) ||
-      claims.exp <= nowSeconds
-    ) {
-      return null;
+    if (typeof claims.sub !== 'string') {
+      return { claims: null, reason: 'invalid_subject' };
     }
-    return claims;
+    if (claims.iss !== ISSUER) {
+      return { claims: null, reason: 'invalid_issuer' };
+    }
+    if (claims.aud !== AUDIENCE) {
+      return { claims: null, reason: 'invalid_audience' };
+    }
+    if (!Number.isInteger(claims.exp)) {
+      return { claims: null, reason: 'invalid_expiration' };
+    }
+    if (claims.exp <= nowSeconds) {
+      return { claims: null, reason: 'expired' };
+    }
+    return { claims, reason: null };
   } catch {
-    return null;
+    return { claims: null, reason: 'invalid_format' };
   }
+}
+
+function verifyAccessToken(token, secret, now = Date.now()) {
+  return inspectAccessToken(token, secret, now).claims;
 }
 
 function createRefreshToken() {
@@ -83,6 +99,7 @@ module.exports = {
   createAccessToken,
   createRefreshToken,
   hashRefreshToken,
+  inspectAccessToken,
   verifyAccessToken,
 };
 
